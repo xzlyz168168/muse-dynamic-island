@@ -1,4 +1,4 @@
-﻿# Muse 灵动岛 · Windows 桌面消息提示 v2.3（多平台 bot 统一通知中心，支持免下载更新 + GitHub 消息通道）
+﻿# Muse 灵动岛 · Windows 桌面消息提示 v2.4（多平台 bot 统一通知中心，支持免下载更新 + GitHub 消息通道）
 # 更新方式：Muse 直接把新文件写到本目录，岛检测到文件变化后自动重启；或在 config.json 填 updateUrl 走网上自动更新。
 # 顶部居中、始终置顶的黑色胶囊：平时是小岛，有消息时先探头再弹簧展开，几秒后自动收起。
 # 本地接口：POST http://127.0.0.1:18765/notify
@@ -7,9 +7,11 @@
 # 云端 bot（如 Grokbot）够不着本地端口：走 ntfy 中继，在 config.json 里填 ntfyTopic 后岛会定时拉取。
 # 右键岛身：演示消息 / 最近消息 / 暂停 / 声音 / 开机自启 / 停留时长 / 回到顶部居中 / 退出。
 
-$Version = '2.3'
+$Version = '2.4'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
+try { Add-Content -Path (Join-Path $ScriptDir 'island.log') -Value ("{0} start v{1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Version) -Encoding UTF8 } catch {}
+trap { try { Add-Content -Path (Join-Path $ScriptDir 'island.log') -Value ("{0} ERROR {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $_) -Encoding UTF8 } catch {}; break }
 $Port = 18765
 $CollapseSeconds = 6
 $script:PlaySound = $false
@@ -317,7 +319,7 @@ if (Test-Path $logoPath) {
 }
 
 $window = New-Object System.Windows.Window
-$window.Width = 460
+$window.Width = 480
 $window.Height = 290
 $window.WindowStyle = 'None'
 $window.AllowsTransparency = $true
@@ -336,8 +338,8 @@ function Move-ToTopCenter {
 Move-ToTopCenter
 
 $island = New-Object System.Windows.Controls.Border
-$island.Width = 190
-$island.Height = 38
+$island.Width = 220
+$island.Height = 44
 $island.CornerRadius = New-Object System.Windows.CornerRadius(24)
 $island.Background = Brush '#F2000000'
 $island.BorderBrush = Brush '#33FFFFFF'
@@ -372,8 +374,8 @@ $dot.VerticalAlignment = 'Center'
 if ($script:LogoSource) {
     $idleLogo = New-Object System.Windows.Controls.Image
     $idleLogo.Source = $script:LogoSource
-    $idleLogo.Width = 27
-    $idleLogo.Height = 19
+    $idleLogo.Width = 25
+    $idleLogo.Height = 18
     $idleLogo.Stretch = 'Uniform'
     $idleLogo.Margin = New-Object System.Windows.Thickness(0, 0, 7, 0)
     $idleLogo.VerticalAlignment = 'Center'
@@ -413,7 +415,7 @@ $inner.Children.Add($idle) | Out-Null
 
 # 消息状态：彩色圆图标 + 标题 + 正文 + 来源
 $msgPanel = New-Object System.Windows.Controls.Grid
-$msgPanel.Margin = New-Object System.Windows.Thickness(16, 13, 14, 12)
+$msgPanel.Margin = New-Object System.Windows.Thickness(16, 10, 14, 10)
 $msgPanel.Visibility = 'Collapsed'
 $col1 = New-Object System.Windows.Controls.ColumnDefinition; $col1.Width = New-Object System.Windows.GridLength(44)
 $col2 = New-Object System.Windows.Controls.ColumnDefinition; $col2.Width = New-Object System.Windows.GridLength(1, 'Star')
@@ -421,14 +423,14 @@ $col3 = New-Object System.Windows.Controls.ColumnDefinition; $col3.Width = New-O
 $msgPanel.ColumnDefinitions.Add($col1); $msgPanel.ColumnDefinitions.Add($col2); $msgPanel.ColumnDefinitions.Add($col3)
 
 $iconCircle = New-Object System.Windows.Controls.Border
-$iconCircle.Width = 34; $iconCircle.Height = 34
-$iconCircle.CornerRadius = New-Object System.Windows.CornerRadius(17)
+$iconCircle.Width = 30; $iconCircle.Height = 30
+$iconCircle.CornerRadius = New-Object System.Windows.CornerRadius(15)
 $iconCircle.Background = Brush '#6366f1'
 $iconCircle.VerticalAlignment = 'Top'
 $iconText = New-Object System.Windows.Controls.TextBlock
 $iconText.Text = 'M'
 $iconText.Foreground = Brush '#FFFFFF'
-$iconText.FontSize = 14
+$iconText.FontSize = 13
 $iconText.FontWeight = 'Bold'
 $iconText.HorizontalAlignment = 'Center'
 $iconText.VerticalAlignment = 'Center'
@@ -436,8 +438,8 @@ $iconGrid = New-Object System.Windows.Controls.Grid
 $iconGrid.Children.Add($iconText) | Out-Null
 $iconImage = New-Object System.Windows.Controls.Image
 if ($script:LogoSource) { $iconImage.Source = $script:LogoSource }
-$iconImage.Width = 24
-$iconImage.Height = 17
+$iconImage.Width = 20
+$iconImage.Height = 14
 $iconImage.Stretch = 'Uniform'
 $iconImage.HorizontalAlignment = 'Center'
 $iconImage.VerticalAlignment = 'Center'
@@ -450,14 +452,14 @@ $msgPanel.Children.Add($iconCircle) | Out-Null
 $textStack = New-Object System.Windows.Controls.StackPanel
 $titleText = New-Object System.Windows.Controls.TextBlock
 $titleText.Foreground = Brush '#FFFFFF'
-$titleText.FontSize = 14
+$titleText.FontSize = 13
 $titleText.FontWeight = 'SemiBold'
 $titleText.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI')
 $titleText.TextTrimming = 'CharacterEllipsis'
 $textStack.Children.Add($titleText) | Out-Null
 $bodyText = New-Object System.Windows.Controls.TextBlock
 $bodyText.Foreground = Brush '#c7c7cc'
-$bodyText.FontSize = 12.5
+$bodyText.FontSize = 12
 $bodyText.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI')
 $bodyText.TextWrapping = 'Wrap'
 $bodyText.MaxHeight = 36
@@ -465,7 +467,7 @@ $bodyText.Margin = New-Object System.Windows.Thickness(0, 3, 0, 0)
 $textStack.Children.Add($bodyText) | Out-Null
 $srcText = New-Object System.Windows.Controls.TextBlock
 $srcText.Foreground = Brush '#8e8e93'
-$srcText.FontSize = 11
+$srcText.FontSize = 10.5
 $srcText.Margin = New-Object System.Windows.Thickness(0, 5, 0, 0)
 $textStack.Children.Add($srcText) | Out-Null
 [System.Windows.Controls.Grid]::SetColumn($textStack, 1)
@@ -554,7 +556,7 @@ $expandTimer = New-Object System.Windows.Threading.DispatcherTimer
 $expandTimer.Interval = [TimeSpan]::FromMilliseconds(650)
 $expandTimer.Add_Tick({
     $expandTimer.Stop()
-    if ($script:Showing) { Animate-Island 380 112 }
+    if ($script:Showing) { Animate-Island 400 124 }
 })
 
 function Collapse-Island([bool]$countUnread) {
@@ -565,7 +567,7 @@ function Collapse-Island([bool]$countUnread) {
     if ($countUnread) { $script:Unread++ }
     $progress.Visibility = 'Collapsed'
     $island.BorderBrush = Brush '#33FFFFFF'
-    Animate-Island 190 38
+    Animate-Island 220 44
     $swap = New-Object System.Windows.Threading.DispatcherTimer
     $swap.Interval = [TimeSpan]::FromMilliseconds(280)
     $swap.Add_Tick({
@@ -628,15 +630,15 @@ function Show-Message($m) {
     }
     if ($prio -eq 'low') {
         $secs = 3
-        Animate-Island 340 54
+        Animate-Island 360 64
     } else {
-        Animate-Island 340 54
+        Animate-Island 360 64
         $expandTimer.Stop(); $expandTimer.Start()
     }
     # 倒计时进度条
     $progress.Visibility = 'Visible'
     $pa = New-Object System.Windows.Media.Animation.DoubleAnimation
-    $pa.From = 340; $pa.To = 0
+    $pa.From = 360; $pa.To = 0
     $pa.Duration = New-Object System.Windows.Duration([TimeSpan]::FromSeconds($secs))
     $progress.BeginAnimation([System.Windows.Controls.Border]::WidthProperty, $pa)
     if ($script:PlaySound) { [System.Media.SystemSounds]::Asterisk.Play() }
@@ -682,7 +684,7 @@ function Show-History {
     $msgPanel.Visibility = 'Collapsed'
     $progress.Visibility = 'Collapsed'
     $historyPanel.Visibility = 'Visible'
-    Animate-Island 380 210
+    Animate-Island 400 220
     $collapseTimer.Stop()
     $collapseTimer.Interval = [TimeSpan]::FromSeconds(10)
     $collapseTimer.Start()
@@ -712,8 +714,9 @@ $watchTimer.Add_Tick({
             $restartTimer.Add_Tick({
                 $restartTimer.Stop()
                 $scriptPath = Join-Path $ScriptDir 'MuseIsland.ps1'
-                $cmd = "Start-Sleep -Seconds 2; & '$scriptPath'"
-                Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $cmd
+                try { $script:Mutex.ReleaseMutex() } catch {}
+                try { $script:Mutex.Dispose() } catch {}
+                Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$scriptPath`""
                 $window.Close()
             }.GetNewClosure())
             $restartTimer.Start()
